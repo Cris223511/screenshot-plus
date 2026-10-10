@@ -1162,23 +1162,23 @@ class PresentationMode(QObject):
     # atajos globales del panel
 
     def _armar_listener_global(self):
-        from pynput import keyboard as _kb
+        """registra alt+letra de cada herramienta en el motor de atajos.
+
+        usa el mismo hook que los atajos de captura, así la tecla se la
+        traga la app y no llega a la aplicación abierta, y el atajo
+        responde aunque haya otras teclas sostenidas.
+        """
         from src.ui.overlays.floating_toolbar import DEFAULT_KEYS, board_key
-        if self._listener_global is not None:
-            self._listener_global.stop()
-            self._listener_global = None
-        mapa = {}
+        from src.utils.hotkeys import motor, parsear
+        enlaces = []
         for modo in DEFAULT_KEYS:
             letra = board_key(modo).lower()
-            if letra:
-                mapa[f"<alt>+{letra}"] = (
-                    lambda m=modo: self._puente_global.tool.emit(m))
-        try:
-            self._listener_global = _kb.GlobalHotKeys(mapa)
-            self._listener_global.daemon = True
-            self._listener_global.start()
-        except Exception:
-            self._listener_global = None
+            spec = parsear(f"alt+{letra}") if letra else None
+            if spec:
+                enlaces.append((spec[0], spec[1],
+                                lambda m=modo: self._puente_global.tool.emit(m)))
+        motor.poner_grupo("presentacion", enlaces)
+        self._listener_global = True
 
     def _bind_herramienta(self, modo: str):
         # el modo presentación se calla ante un juego u otra app a pantalla
@@ -1411,6 +1411,10 @@ class PresentationMode(QObject):
             # los paneles están excluidos de la captura a nivel de
             # windows, así que la foto congelada sale limpia sin tener
             # que esconder nada: cero parpadeos
+            # con la pantalla pausada el teclado queda enjaulado: ni la tecla
+            # windows ni alt+tab sacan al usuario de lo que está dibujando
+            from src.utils.hotkeys import motor
+            self._guardia = motor.bloquear()
             self.overlay = _FreezeOverlay()
             self.overlay.forma = getattr(self, "_forma", "rect")
             self.overlay.escape_pressed.connect(self._escape)
@@ -1446,6 +1450,10 @@ class PresentationMode(QObject):
 
     def _despausar(self):
         self.props.hide()
+        guardia = getattr(self, "_guardia", None)
+        if guardia is not None:
+            guardia.soltar()
+            self._guardia = None
         if self.overlay is not None:
             overlay = self.overlay
             self.overlay = None
@@ -1461,7 +1469,8 @@ class PresentationMode(QObject):
         if not self._confirmar_descarte():
             return
         if self._listener_global is not None:
-            self._listener_global.stop()
+            from src.utils.hotkeys import motor
+            motor.quitar_grupo("presentacion")
             self._listener_global = None
         self._despausar()
         self.props.close()
