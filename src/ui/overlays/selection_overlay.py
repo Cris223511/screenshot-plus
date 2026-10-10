@@ -109,7 +109,6 @@ class _Toolbar(QWidget):
 
         self._botones["select"] = boton("select", t("tool.select"), True)
         self._botones["shape"] = boton("shape-rect", t("tool.shapes"), True)
-        self._menu_formas(self._botones["shape"])
         self._botones["line"] = boton("line", t("tool.line"), True)
         self._botones["arrow"] = boton("arrow", t("tool.arrow"), True)
         self._botones["brush"] = boton("brush", t("tool.brush"), True)
@@ -133,6 +132,9 @@ class _Toolbar(QWidget):
         for nombre, b in self._botones.items():
             if nombre != "shape":
                 b.clicked.connect(lambda _=False, n=nombre: self.activate(n))
+        # las figuras no abren un desplegable: activan la herramienta ya en
+        # rectángulo y asoma una barrita aparte para cambiar de figura
+        self._botones["shape"].clicked.connect(self._pulsar_formas)
         deshacer.clicked.connect(self.undo_clicked)
         rehacer.clicked.connect(self.redo_clicked)
         limpiar.clicked.connect(self.clear_clicked)
@@ -140,23 +142,78 @@ class _Toolbar(QWidget):
         guardar.clicked.connect(self.save_clicked)
         cancelar.clicked.connect(self.cancel_clicked)
 
+        self._herramienta = "select"
         self._armar_contextual()
+        self._armar_selector_formas()
         self.activate("select")
 
     # ------------------------------------------------------------------ #
     # construcción
 
-    def _menu_formas(self, boton: AnimatedButton):
-        menu = QMenu(self)
+    def _armar_selector_formas(self):
+        """barrita con las figuras disponibles, aparte de la de herramientas.
+
+        en el overlay de captura flota encima de la barra principal; en el
+        editor de ventana va embebida como una fila más. se muestra al pulsar
+        la herramienta de figuras y se cierra sola al elegir una.
+        """
+        if self._opciones_flotantes:
+            self._selector = QWidget(self.parent())
+            self._selector.setObjectName("barraFlotante")
+            self._selector.setAttribute(Qt.WA_StyledBackground, True)
+            self._selector.setCursor(Qt.ArrowCursor)
+        else:
+            self._selector = QWidget()
+            self._columna.insertWidget(1, self._selector)
+        self._selector.hide()
+
+        fila = QHBoxLayout(self._selector)
+        fila.setContentsMargins(8, 6, 8, 6)
+        fila.setSpacing(2)
         nombres = {"rect": t("tool.rect"), "rounded": t("tool.rounded"),
                    "ellipse": t("tool.ellipse"), "triangle": t("tool.triangle"),
                    "diamond": t("tool.diamond"), "pentagon": t("tool.pentagon"),
                    "hexagon": t("tool.hexagon"), "star": t("tool.star")}
         for clave, (icono, _clase) in an.SHAPES.items():
-            accion = menu.addAction(icon(icono, theme.icon_color()), nombres[clave])
-            accion.triggered.connect(lambda _=False, c=clave, i=icono: self._elegir_forma(c, i))
-        boton.setMenu(menu)
-        boton.setPopupMode(AnimatedButton.InstantPopup)
+            b = AnimatedButton()
+            b.setIcon(icon(icono, theme.icon_color()))
+            b.setIconSize(QSize(20, 20))
+            b.setToolTip(nombres[clave])
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, c=clave, i=icono: self._elegir_forma(c, i))
+            fila.addWidget(b)
+
+    def _mostrar_selector(self, visible: bool):
+        self._selector.setVisible(visible)
+        self._selector.adjustSize()
+        self.adjustSize()
+        self.layout_changed.emit()
+
+    def selector_visible(self) -> bool:
+        return self._selector.isVisible()
+
+    def _pulsar_formas(self):
+        """clic en la herramienta de figuras.
+
+        si venía de otra herramienta, arranca ya en rectángulo y lista para
+        dibujar, con la barrita de figuras abierta por si quiere otra. si la
+        herramienta ya estaba activa, el clic solo abre o cierra la barrita.
+        """
+        if self._herramienta == "shape":
+            self._botones["shape"].setChecked(True)
+            self._mostrar_selector(not self._selector.isVisible())
+            return
+        self._botones["shape"].setIcon(icon("shape-rect", theme.icon_color()))
+        self.activate("shape")
+        self.shape_changed.emit("rect")
+        self._mostrar_selector(True)
+
+    def activar_por_atajo(self, nombre: str):
+        """las letras de herramienta se comportan igual que el clic."""
+        if nombre == "shape":
+            self._pulsar_formas()
+        else:
+            self.activate(nombre)
 
     def _armar_contextual(self):
         self._hay_opciones = False
@@ -222,14 +279,13 @@ class _Toolbar(QWidget):
         ctx.addWidget(self._cap_fin)
 
         # tipografía en desplegable, cada nombre pintado con su propia letra
+        # la lista de tipografías es lo más caro de armar (en un arranque en
+        # frío el sistema tarda segundos en enumerarlas), así que el desplegable
+        # nace vacío y se llena la primera vez que de verdad hace falta
         self._fuente = QComboBox()
         self._fuente.setFixedWidth(160)
-        for familia in system_fonts():
-            self._fuente.addItem(familia)
-            self._fuente.setItemData(self._fuente.count() - 1, QFont(familia), Qt.FontRole)
-        indice_defecto = self._fuente.findText("Segoe UI")
-        if indice_defecto >= 0:
-            self._fuente.setCurrentIndex(indice_defecto)
+        self._fuentes_cargadas = False
+        self._fuente.addItem("Segoe UI")
         self._fuente.currentTextChanged.connect(self.font_changed)
         ctx.addWidget(self._fuente)
 
@@ -310,14 +366,43 @@ class _Toolbar(QWidget):
     # ------------------------------------------------------------------ #
     # estado
 
+    def _asegurar_fuentes(self):
+        """llena el desplegable de tipografías la primera vez que se necesita.
+
+        se bloquean las señales mientras se arma, porque agregar el primer
+        elemento cambiaría la tipografía en uso sin que nadie la haya elegido.
+        """
+        if self._fuentes_cargadas:
+            return
+        self._fuentes_cargadas = True
+        actual = self._fuente.currentText() or "Segoe UI"
+        self._fuente.blockSignals(True)
+        self._fuente.clear()
+        for familia in system_fonts():
+            self._fuente.addItem(familia)
+            self._fuente.setItemData(self._fuente.count() - 1, QFont(familia), Qt.FontRole)
+        if self._fuente.count() == 0:
+            self._fuente.addItem(actual)
+        indice = self._fuente.findText(actual)
+        if indice < 0:
+            indice = self._fuente.findText("Segoe UI")
+        if indice >= 0:
+            self._fuente.setCurrentIndex(indice)
+        self._fuente.blockSignals(False)
+
     def _elegir_forma(self, clave: str, icono: str):
         self._botones["shape"].setIcon(icon(icono, theme.icon_color()))
         self.activate("shape")
         self.shape_changed.emit(clave)
+        # elegida la figura, la barrita se cierra y ya se puede dibujar
+        self._mostrar_selector(False)
 
     def activate(self, nombre: str):
+        self._herramienta = nombre
         for n, b in self._botones.items():
             b.setChecked(n == nombre)
+        if nombre != "shape" and self._selector.isVisible():
+            self._selector.hide()
         self.tool_changed.emit(nombre)
         self.configure(nombre)
 
@@ -346,6 +431,8 @@ class _Toolbar(QWidget):
         es_borrador = tipo == "eraser"
 
         es_imagen = isinstance(item, an.ImageItem)
+        if es_texto or isinstance(item, an.TextItem):
+            self._asegurar_fuentes()
         # el overlay se encarga de mostrar y ubicar la ventanita; aquí solo
         # se anota si hay algo que ofrecer para la herramienta actual
         self._hay_opciones = es_trazo or es_texto or es_pixel or es_borrador or es_imagen
@@ -429,6 +516,8 @@ class _Toolbar(QWidget):
         caps = all(apoya(i, "caps") for i in items)
         texto = all(apoya(i, "texto") for i in items)
 
+        if texto:
+            self._asegurar_fuentes()
         self._hay_opciones = color or grosor or opac or dash or caps or texto
         self._paleta.setVisible(color)
         self._rotulo_grosor.setVisible(grosor)
@@ -1341,7 +1430,7 @@ class SelectionOverlay(QWidget):
               and not (e.modifiers() & (Qt.ControlModifier | Qt.AltModifier))):
             # la letra sola cambia de herramienta; con el texto abierto no,
             # para poder escribir esas letras
-            self._barra.activate(self._ATAJOS_TOOL[e.key()])
+            self._barra.activar_por_atajo(self._ATAJOS_TOOL[e.key()])
         elif e.matches(QKeySequence.Copy):
             self._copiar()
         elif e.matches(QKeySequence.Save):
@@ -1417,6 +1506,7 @@ class SelectionOverlay(QWidget):
         """la ventanita de opciones flota justo debajo de la barra, con un
         respiro. solo asoma en edición y cuando la herramienta tiene algo
         que ofrecer; si no, se esconde."""
+        self._posicionar_selector()
         ctx = self._barra._contextual
         if (self._fase != "editando" or not self._barra.isVisible()
                 or not self._barra._hay_opciones):
@@ -1435,6 +1525,24 @@ class SelectionOverlay(QWidget):
         ctx.move(int(x), int(y))
         ctx.show()
         ctx.raise_()
+
+    def _posicionar_selector(self):
+        """la barrita de figuras va justo encima de la barra de herramientas;
+        si arriba no hay lugar, cae debajo de la barra."""
+        sel = self._barra._selector
+        if (self._fase != "editando" or not self._barra.isVisible()
+                or not self._barra.selector_visible()):
+            sel.hide()
+            return
+        sel.adjustSize()
+        ancho, alto = sel.width(), sel.height()
+        x = min(max(8, self._barra.x()), self.width() - ancho - 8)
+        y = self._barra.y() - alto - 6
+        if y < 8:
+            y = self._barra.y() + self._barra.height() + 6
+        sel.move(int(x), int(y))
+        sel.show()
+        sel.raise_()
 
     def _mostrar_barra(self):
         self._posicionar_barra()

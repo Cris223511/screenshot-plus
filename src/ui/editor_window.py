@@ -1050,7 +1050,7 @@ class EditorWindow(QWidget):
         elif e.key() == Qt.Key_H:
             self._btn_mano.setChecked(True)
         elif e.key() in self._ATAJOS and not (e.modifiers() & (Qt.ControlModifier | Qt.AltModifier)):
-            self._barra.activate(self._ATAJOS[e.key()])
+            self._barra.activar_por_atajo(self._ATAJOS[e.key()])
         elif e.key() == Qt.Key_Escape:
             if self._canvas._editor is not None:
                 self._canvas.finalizar_texto()
