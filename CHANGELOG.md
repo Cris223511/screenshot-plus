@@ -4,6 +4,18 @@ Este documento recoge los cambios importantes de Screenshot Plus, de la versión
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 1.3.0 (2026-10-10)
+
+Hace que los atajos globales respondan siempre y sin afectar a la aplicación que se tiene abierta, bloquea las teclas que sacan de la captura, acelera la primera captura del día y rediseña la elección de figuras, además de sumar la opción de reiniciar.
+
+- Los atajos globales dejan de fallar tras encender el equipo. El motor anterior llevaba una cuenta propia de las teclas pulsadas: si una suelta se perdía (al bloquear la sesión, al cambiar de ventana con Alt y Tab o ante una ventana con privilegios), quedaba una tecla fantasma y el atajo no respondía hasta reiniciar. Ahora se consulta el estado real del teclado en cada pulsación. Además, Windows retira sin avisar un gancho de teclado que tarda en responder, algo frecuente justo al arrancar, por lo que el gancho se vuelve a instalar cada pocos segundos para que nunca quede sordo.
+- Un atajo se ejecuta aunque haya otras teclas sostenidas. Con Tab, Q o cualquier otra tecla mantenida, Alt y A hacen la captura igualmente.
+- La tecla de un atajo ya no llega a la aplicación que está abierta. Antes, Alt y A también ocurrían dentro de ese programa. Ahora la combinación se atiende solo en Screenshot Plus, mientras que pulsar y soltar Alt por sí solo sigue funcionando con normalidad en cada aplicación.
+- Durante una captura de región, de pantalla o de ventana, y mientras la pantalla está pausada en el modo presentación, quedan bloqueadas las combinaciones que sacarían al usuario de la captura: la tecla Windows y sus combinaciones, Alt y Tab, Alt y Esc, Alt y F4, Alt y Espacio, y Ctrl y Esc. Esc, Ctrl y C, Ctrl y S y el resto de teclas de la aplicación siguen funcionando. Windows no permite bloquear Ctrl, Alt y Supr ni Windows y L.
+- La primera captura tras encender el equipo ya no se demora. La lista de tipografías del sistema se armaba entera en cada captura y, con el equipo recién iniciado, enumerarlas tardaba segundos. Ahora se carga solo al elegir la herramienta de texto, y unos segundos después de arrancar la aplicación se precargan en segundo plano las bibliotecas de Windows que la captura necesita.
+- Las figuras tienen su propia barra. Al pulsar la herramienta de figuras queda activo el rectángulo, listo para dibujar, y aparece sobre la barra de herramientas una barra aparte con todas las figuras; al elegir una, la barra se cierra. Antes se abría un desplegable. Un segundo clic abre o cierra esa barra y la letra S hace lo mismo.
+- Se añade la opción Reiniciar, en el menú del panel y en el de la bandeja. La aplicación se cierra y se vuelve a abrir sola, y si estaba oculta en la bandeja, vuelve a abrir oculta.
+
 ## 1.2.8 (2026-07-17)
 
 Corrige que la aplicación mostrara su panel al arrancar con Windows, en lugar de quedarse oculta en la bandeja.
