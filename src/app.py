@@ -29,7 +29,7 @@ from src.ui.overlays.selection_overlay import SelectionOverlay
 from src.ui.overlays.zoom_overlay import PresentationMode
 from src.ui.tray_icon import TrayIcon
 from src.utils import autostart
-from src.utils.hotkeys import HotkeyManager
+from src.utils.hotkeys import HotkeyManager, motor
 
 # pequeña pausa entre ocultar el panel y fotografiar la pantalla, para que
 # windows alcance a quitarlo de la imagen
@@ -40,6 +40,7 @@ class ScreenshotApp(QObject):
     def __init__(self):
         super().__init__()
         self._overlay = None          # overlay de captura activo (región, scroll)
+        self._guardia = None          # pase que enjaula el teclado durante la captura
         self._presentacion = None     # el modo presentación, que convive aparte
         self._editor = None           # editor de la captura larga, si está abierto
         self._panel_estaba_visible = False
@@ -76,6 +77,29 @@ class ScreenshotApp(QObject):
         self._panel_invisible_en_capturas = capture.exclude_from_capture(self.window)
 
         self.hotkeys.start()
+        # la primera captura tras encender el equipo se sentía lenta porque
+        # todo se cargaba justo en ese momento; con la app ya en la bandeja y
+        # el sistema más tranquilo, se adelanta lo que va a hacer falta
+        QTimer.singleShot(4000, self._precalentar)
+
+    def _precalentar(self):
+        """carga por adelantado lo que la primera captura necesitaría.
+
+        las bibliotecas de windows, el enumerado de pantallas y la lista de
+        tipografías se resuelven una vez acá, en silencio, para que el primer
+        atajo del día responda igual de rápido que el décimo.
+        """
+        try:
+            import win32api  # noqa: F401
+            import win32con  # noqa: F401
+            import win32gui  # noqa: F401
+            import win32process  # noqa: F401
+            capture.virtual_screen_region()
+            capture.foreground_window()
+            from src.ui.overlays.properties_panel import system_fonts
+            system_fonts()
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------ #
     # cableado
@@ -93,12 +117,14 @@ class ScreenshotApp(QObject):
         w.about_requested.connect(lambda: AboutDialog(self.window).exec())
         w.updates_requested.connect(self._comprobar_actualizaciones)
         w.versions_requested.connect(lambda: VersionsDialog(self.window).exec())
+        w.restart_requested.connect(self.reiniciar)
         w.quit_requested.connect(self.salir)
         w.minimized_changed.connect(self._sincronizar_minimizado)
 
     def _conectar_bandeja(self):
         self.tray.show_requested.connect(self.mostrar_panel)
         self.tray.capture_requested.connect(self.iniciar_captura_region)
+        self.tray.restart_requested.connect(self.reiniciar)
         self.tray.quit_requested.connect(self.salir)
 
     def _conectar_atajos(self):
@@ -131,6 +157,42 @@ class ScreenshotApp(QObject):
         self.hotkeys.stop()
         self.tray.hide()
         QApplication.quit()
+
+    def reiniciar(self):
+        """cierra la app y la vuelve a abrir sola, igual que cerrarla y
+        ejecutar el exe de nuevo.
+
+        la copia nueva se lanza desacoplada y con una pequeña espera, para
+        que esta alcance a soltar la instancia única y los atajos. en el
+        ejecutable portable se limpia el entorno que deja el empaquetador, si
+        no la copia nueva intentaría reutilizar la carpeta temporal de esta,
+        que se borra al salir, y no arrancaría.
+        """
+        import subprocess
+        visible = self.window.isVisible()
+        if getattr(sys, "frozen", False):
+            orden = [sys.executable]
+        else:
+            principal = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.py"))
+            orden = [sys.executable, principal]
+        if not visible:
+            orden.append(autostart.ARG_BANDEJA)
+
+        entorno = {k: v for k, v in os.environ.items()
+                   if not (k.startswith("_PYI") or k == "_MEIPASS2")}
+        entorno["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        linea = " ".join(f'"{p}"' for p in orden)
+        try:
+            # ping hace de pausa de un segundo sin necesitar consola
+            subprocess.Popen(
+                ["cmd", "/c", f"ping -n 3 127.0.0.1 >nul & {linea}"],
+                env=entorno, close_fds=True,
+                creationflags=0x00000008 | 0x00000200 | 0x08000000,  # DETACHED | NEW_GROUP | NO_WINDOW
+            )
+        except Exception:
+            notify(t("notify.save_error"), "close")
+            return
+        self.salir()
 
     def _sincronizar_minimizado(self, minimizada: bool):
         """el panel lateral acompaña la minimización del principal.
@@ -182,6 +244,9 @@ class ScreenshotApp(QObject):
 
     def _restaurar_panel(self):
         self._overlay = None
+        if self._guardia is not None:
+            self._guardia.soltar()
+            self._guardia = None
         if self._panel_estaba_visible and not self.window.isVisible():
             self.window.show()
         # el foco regresa a la aplicación previa (el navegador, un editor),
@@ -193,6 +258,9 @@ class ScreenshotApp(QObject):
         self._ocultar_y(self._abrir_overlay_seleccion)
 
     def _abrir_overlay_seleccion(self, preset=None):
+        # mientras la captura está en pantalla, el teclado queda enjaulado: la
+        # tecla windows, alt+tab y parientes no sacan al usuario de la captura
+        self._guardia = motor.bloquear()
         overlay = SelectionOverlay(preset)
         overlay.copied.connect(self._copiar_imagen)
         overlay.save_requested.connect(self._guardar_imagen)
@@ -330,7 +398,10 @@ class ScreenshotApp(QObject):
         try:
             dialogo.exec()
         finally:
-            self.hotkeys.restart()
+            # con el modo presentación abierto, los atajos de captura siguen
+            # apagados; se rearman recién cuando ese modo se cierre
+            if self._presentacion is None:
+                self.hotkeys.restart()
             self.window.refresh_tooltips()
 
     def _comprobar_actualizaciones(self):

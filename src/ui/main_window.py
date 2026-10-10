@@ -40,6 +40,7 @@ class MainWindow(QWidget):
     updates_requested = Signal()
     versions_requested = Signal()
     about_requested = Signal()
+    restart_requested = Signal()
     quit_requested = Signal()
     # avisa cuando el panel pasa a minimizado o vuelve, para que la app
     # coordine el panel lateral de presentación
@@ -147,6 +148,7 @@ class MainWindow(QWidget):
         menu.addAction(icon("github", color), t("menu.repo"), lambda: webbrowser.open(APP_REPO))
         menu.addAction(icon("info", color), t("menu.about"), self.about_requested.emit)
         menu.addSeparator()
+        menu.addAction(icon("refresh", color), t("menu.restart"), self.restart_requested.emit)
         menu.addAction(icon("close", color), t("menu.quit"), self.quit_requested.emit)
         self._menu_boton.setMenu(menu)
 

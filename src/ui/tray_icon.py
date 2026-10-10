@@ -19,6 +19,7 @@ from src.i18n.translator import t, translator
 class TrayIcon(QSystemTrayIcon):
     show_requested = Signal()
     capture_requested = Signal()
+    restart_requested = Signal()
     quit_requested = Signal()
 
     def __init__(self, parent=None):
@@ -40,10 +41,12 @@ class TrayIcon(QSystemTrayIcon):
         mostrar = self._menu.addAction(t("tray.show"))
         capturar = self._menu.addAction(t("tray.capture"))
         self._menu.addSeparator()
+        reiniciar = self._menu.addAction(t("tray.restart"))
         salir = self._menu.addAction(t("tray.quit"))
 
         mostrar.triggered.connect(self.show_requested)
         capturar.triggered.connect(self.capture_requested)
+        reiniciar.triggered.connect(self.restart_requested)
         salir.triggered.connect(self.quit_requested)
 
     def _activado(self, motivo):
