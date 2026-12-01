@@ -1,7 +1,7 @@
 """selector de idioma con su bandera y su país.
 
-las banderas no son emojis ni imágenes descargadas: se pintan acá mismo
-como franjas de color redondeadas, lo que les da un aspecto propio y
+las banderas no son emojis ni imágenes descargadas: se pintan en el propio
+diálogo como franjas de color redondeadas, lo que les da un aspecto propio y
 uniforme en cualquier tamaño. al elegir un idioma, el cambio se aplica al
 instante en toda la interfaz gracias a la señal del traductor.
 """

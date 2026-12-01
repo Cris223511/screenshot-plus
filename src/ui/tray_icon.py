@@ -1,7 +1,7 @@
 """ícono en la bandeja del sistema, el que mantiene viva la app.
 
-cerrar la ventana principal no termina el programa: queda acá, listo para
-los atajos globales. el clic izquierdo trae el panel de vuelta y el menú
+cerrar la ventana principal no termina el programa: queda en la bandeja,
+listo para los atajos globales. el clic izquierdo trae el panel de vuelta y el menú
 contextual ofrece lo esencial, incluida la única forma real de salir.
 """
 

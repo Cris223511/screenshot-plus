@@ -2,13 +2,15 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
 
-# entornos virtuales locales de cada desarrollador
+# entornos virtuales locales
 venv/
 .venv/
 env/
 
-# carpetas y archivos que deja pyinstaller al generar el ejecutable
+# resultados de pyinstaller
 build/
 dist/
 *.spec
@@ -16,10 +18,14 @@ dist/
 # el ícono se genera desde el logo durante el build, no hace falta versionarlo
 assets/logo/logo.ico
 
+# capturas de prueba y archivos de ensayo que no se suben
+/pruebas
+
 # configuración personal de los editores
 .vscode/
 .idea/
 
-# archivos temporales propios de windows
+# basura que dejan el sistema y los editores
 Thumbs.db
 Desktop.ini
+.DS_Store

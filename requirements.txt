@@ -16,6 +16,3 @@ pynput>=1.7
 
 # acceso a la api de windows: ventana activa, registro, eventos de scroll
 pywin32>=306
-
-# generación del ejecutable portable, solo hace falta en desarrollo
-pyinstaller>=6.0

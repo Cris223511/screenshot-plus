@@ -1,0 +1,9 @@
+# dependencias de la aplicación más las herramientas de desarrollo
+-r requirements.txt
+
+# generación del ejecutable portable
+pyinstaller>=6.0
+
+# pruebas automáticas y revisión del código
+pytest>=8.0
+ruff>=0.5

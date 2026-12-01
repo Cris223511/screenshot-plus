@@ -10,7 +10,6 @@ código y enlaces), suficiente para cómo están redactadas.
 import html
 import re
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QTextBrowser,
                                QVBoxLayout)
 

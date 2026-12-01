@@ -11,24 +11,24 @@ El panel trae a mano el botón de ajustes, el cambio rápido entre tema claro y 
 ## Capturar una región
 
 1. Presiona **Alt + A** o el botón Capturar.
-2. La pantalla se congela con un velo oscuro. Arrastra el mouse sobre la zona que quieres capturar; el tamaño en píxeles se muestra junto a la selección.
-3. Al soltar, aparece la barra de herramientas debajo de la selección.
+2. La pantalla se congela con un velo oscuro. Arrastra el mouse sobre la zona que quieres capturar. El tamaño en píxeles se muestra junto a la selección y una lupa amplía los píxeles que hay bajo el cursor.
+3. Al soltar, aparece la barra de herramientas debajo de la selección, con la herramienta de formas activa y el rectángulo listo para dibujar.
 4. Termina con **Ctrl + C** para copiar al portapapeles, **Ctrl + S** para guardar en disco, o **Esc** para cancelar.
 
-La zona seleccionada no queda fija: arrástrala desde adentro para moverla o toma sus cuadraditos para cambiarle el tamaño.
+La zona seleccionada se puede ajustar con la herramienta de selección (**V**). El agarre de su esquina superior izquierda la mueve y sus cuadraditos cambian el tamaño. Mientras se cambia el tamaño reaparece la lupa y una línea cruza toda la pantalla por el borde que se mueve. Si el borde es horizontal se ve una línea horizontal, si es vertical una línea vertical y si es una esquina se ven las dos, como los ejes de un editor de diseño. Sirven para medir y recortar de forma simétrica.
 
 ## Anotar la captura
 
 Herramientas de la barra:
 
-- **Formas**: rectángulo, rectángulo redondeado, elipse, triángulo, rombo, pentágono, hexágono y estrella, agrupadas en un mismo botón.
+- **Formas** (**S**), con rectángulo, rectángulo redondeado, elipse, triángulo, rombo, pentágono, hexágono y estrella agrupados en un mismo botón. Es la herramienta con la que se abre el editor y queda lista para dibujar con el color elegido. Un segundo clic sobre el botón abre una barra con las demás formas, y al elegir una la barra se cierra. Las formas se dibujan una tras otra sin cambiar de herramienta.
 - **Línea** y **flecha**, con remate configurable en cada extremo por separado (nada, flecha, flecha rellena, punto, cuadrado o rombo) y cinco estilos de trazo (continuo, discontinuo, punteado, guion-punto, guion-punto-punto).
 - **Pincel** para trazo libre.
 - **Texto**, con todas las tipografías del sistema, tamaño, negrita, cursiva, subrayado, tachado, espaciado de letras, rotación, fondo (sin fondo, sólido o redondeado con su color), sombra y contorno. Se escribe directo sobre la imagen; un clic selecciona el texto y doble clic reabre su contenido.
 - **Pixelar**, para ocultar información sensible como correos o números.
 - **Opacidad** para cualquier elemento, e **imágenes** pegadas con **Ctrl + V**.
 
-Todo lo que dibujes queda editable: con la herramienta de selección haces clic sobre un elemento y la barra carga sus propiedades para cambiarlas en vivo; lo mueves arrastrándolo y lo redimensionas desde sus cuadraditos. Al terminar de dibujar una figura, línea o flecha, queda seleccionada y lista para acomodarla. La tecla **Supr** borra el elemento seleccionado, **Ctrl + Z** deshace (movimientos incluidos) y **Ctrl + Y** rehace.
+Todo lo que dibujes queda editable. Con la herramienta de selección haces clic sobre un elemento y la barra carga sus propiedades para cambiarlas en vivo. Lo mueves arrastrándolo y lo redimensionas desde sus cuadraditos. Al terminar una línea o una flecha, el elemento queda seleccionado para acomodarlo. Una forma, en cambio, no se selecciona al dibujarla, de modo que se puede seguir dibujando. Para editar una forma ya dibujada hay que pasar a la herramienta de selección. La tecla **Supr** borra el elemento seleccionado, **Ctrl + Z** deshace (movimientos incluidos) y **Ctrl + Y** rehace.
 
 ### Teclas mientras dibujas o mueves
 

@@ -20,7 +20,7 @@ from src.ui.widgets.animated_button import AnimatedButton
 from src.ui.widgets.icons import icon
 
 # letras de fábrica de cada herramienta; el usuario puede cambiarlas en
-# opciones y acá se leen las vigentes
+# opciones, y las vigentes se leen más abajo
 DEFAULT_KEYS = {"zoom": "Z", "select": "V", "hand": "H", "laser": "L",
                 "brush": "P", "highlight": "R", "line": "I", "arrow": "F",
                 "shape": "S", "eraser": "E", "text": "T", "pixelate": "X"}

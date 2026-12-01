@@ -1,6 +1,6 @@
 """orquestación de toda la aplicación.
 
-acá se conecta cada pieza con las demás: los atajos globales con las
+este módulo conecta cada pieza con las demás: los atajos globales con las
 capturas, el panel con los diálogos, los overlays con el portapapeles y el
 guardado. las ventanas no se conocen entre sí; todas hablan por señales y
 este módulo decide qué pasa con cada una.
@@ -12,7 +12,6 @@ import sys
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog
 
-from src.config import shortcuts
 from src.config.settings import settings
 from src.core import capture, clipboard, storage
 from src.i18n.translator import t
@@ -26,7 +25,7 @@ from src.ui.editor_window import EditorWindow
 from src.ui.main_window import MainWindow
 from src.ui.notifications import notify
 from src.ui.overlays.selection_overlay import SelectionOverlay
-from src.ui.overlays.zoom_overlay import PresentationMode
+from src.ui.overlays.presentation_mode import PresentationMode
 from src.ui.tray_icon import TrayIcon
 from src.utils import autostart
 from src.utils.hotkeys import HotkeyManager, motor
@@ -86,7 +85,7 @@ class ScreenshotApp(QObject):
         """carga por adelantado lo que la primera captura necesitaría.
 
         las bibliotecas de windows, el enumerado de pantallas y la lista de
-        tipografías se resuelven una vez acá, en silencio, para que el primer
+        tipografías se resuelven una sola vez y en silencio, para que el primer
         atajo del día responda igual de rápido que el décimo.
         """
         try:

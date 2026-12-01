@@ -12,7 +12,7 @@ import webbrowser
 
 from PySide6.QtCore import (QEasingCurve, QEvent, QPoint, QPropertyAnimation,
                             QRectF, QSize, Qt, Signal)
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu,
                                QPushButton, QWidget)
 

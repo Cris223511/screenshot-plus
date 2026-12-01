@@ -243,7 +243,7 @@ class _Motor:
             _user32.UnhookWindowsHookEx(viejo)
 
     # ------------------------------------------------------------------ #
-    # el callback: cada microsegundo cuenta, nada de trabajo pesado acá
+    # el callback: cada microsegundo cuenta, nada de trabajo pesado en esta parte
 
     def _callback(self, n, wparam, lparam):
         if n == 0:

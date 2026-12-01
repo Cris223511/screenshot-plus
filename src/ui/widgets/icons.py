@@ -1,6 +1,6 @@
 """carga de los íconos svg pintados con el color del tema activo.
 
-los svg de assets/icons usan currentColor como color de trazo; acá se lee el
+los svg de assets/icons usan currentColor como color de trazo. esta función lee el
 archivo, se reemplaza ese marcador por el color que pida la interfaz y se
 rasteriza al vuelo. cada combinación de ícono, color y tamaño se cachea
 porque los overlays piden los mismos íconos muchas veces.

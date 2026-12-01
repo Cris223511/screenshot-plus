@@ -1,6 +1,6 @@
 """rutas de la aplicación resueltas de forma segura para cualquier windows.
 
-acá no existe ninguna ruta escrita a mano tipo c:\\users\\fulano, porque cada
+en este módulo no hay ninguna ruta escrita a mano del tipo c:\\users\\fulano, porque cada
 equipo tiene su usuario, su disco y su idioma. todo se le pregunta al sistema:
 la configuración vive en %APPDATA% y las capturas van a la carpeta imágenes
 real del usuario, que windows conoce sin importar cómo se llame en su idioma.

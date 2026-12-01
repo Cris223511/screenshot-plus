@@ -10,7 +10,7 @@ tooltips de la app se ven iguales.
 
 from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint,
                             QPropertyAnimation, QRectF, Qt, QTimer)
-from PySide6.QtGui import (QColor, QCursor, QFont, QFontMetrics, QPainter,
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter,
                            QPainterPath)
 from PySide6.QtWidgets import QWidget
 

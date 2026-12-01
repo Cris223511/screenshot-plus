@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["build", "dist"]
+
+[tool.ruff.lint]
+# errores de sintaxis y nombres sin definir o importaciones sin uso
+select = ["F", "E9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

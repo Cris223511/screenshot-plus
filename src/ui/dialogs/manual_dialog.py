@@ -6,15 +6,11 @@ tema claro u oscuro. es la versión visual del contenido que también vive
 en markdown en docs/manual.md.
 """
 
-import os
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QTextBrowser,
                                QVBoxLayout)
 
 from src import APP_NAME
-from src.config import paths
 from src.i18n.translator import t
 from src.ui.themes.theme_manager import theme
 

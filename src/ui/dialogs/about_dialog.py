@@ -5,16 +5,13 @@ repositorio para quien quiera ver el código o dejar una estrella, y el
 botón para comprobar si hay una versión más nueva publicada.
 """
 
-import os
 import webbrowser
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QDialog, QLabel, QMessageBox,
                                QProgressDialog, QPushButton, QVBoxLayout)
 
 from src import APP_AUTHOR, APP_NAME, APP_REPO, APP_VERSION, APP_YEAR
-from src.config import paths
 from src.i18n.translator import t
 from src.ui.themes.theme_manager import theme
 from src.ui.widgets.icons import icon

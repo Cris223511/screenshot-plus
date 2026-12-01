@@ -7,6 +7,7 @@ elemento, así que agregar una forma nueva es una clase más aquí. las
 coordenadas van en píxeles lógicos y se escalan al exportar.
 """
 
+import copy
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -32,8 +33,19 @@ PIXEL_CANTIDAD = 12          # intensidad del efecto
 PIXEL_GROSOR = 30            # grosor del pincel de ocultar
 BORRADOR_GROSOR = 30         # grosor del borrador
 
+# lado de los cuadraditos de agarre y distancia a la que un clic todavía
+# cuenta como "encima del tirador"
+LADO_TIRADOR = 8.0
+TOLERANCIA_TIRADOR = LADO_TIRADOR + 4
 
-def _trazo_ancho(camino: QPainterPath, ancho: float) -> QPainterPath:
+# cursores de redimensión de los ocho tiradores de un rectángulo, en el orden
+# esquinas y puntos medios que usa tiradores_rect
+CURSORES_RECT = [Qt.SizeFDiagCursor, Qt.SizeVerCursor, Qt.SizeBDiagCursor,
+                 Qt.SizeHorCursor, Qt.SizeFDiagCursor, Qt.SizeVerCursor,
+                 Qt.SizeBDiagCursor, Qt.SizeHorCursor]
+
+
+def trazo_ancho(camino: QPainterPath, ancho: float) -> QPainterPath:
     """versión engordada de un camino, para detectar clics cómodamente."""
     stroker = QPainterPathStroker()
     stroker.setWidth(max(ancho + _TOLERANCIA * 2, _TOLERANCIA * 2))
@@ -64,7 +76,7 @@ class Item:
         raise NotImplementedError
 
     def contains(self, punto: QPointF) -> bool:
-        return _trazo_ancho(self.path(), self.width).contains(punto)
+        return trazo_ancho(self.path(), self.width).contains(punto)
 
     def move_by(self, dx: float, dy: float):
         raise NotImplementedError
@@ -96,33 +108,10 @@ class ShapeItem(Item):
         self.rect.translate(dx, dy)
 
     def handles(self):
-        r = self.rect
-        return [r.topLeft(), QPointF(r.center().x(), r.top()), r.topRight(),
-                QPointF(r.right(), r.center().y()), r.bottomRight(),
-                QPointF(r.center().x(), r.bottom()), r.bottomLeft(),
-                QPointF(r.left(), r.center().y())]
+        return tiradores_rect(self.rect)
 
     def set_handle(self, indice, pos):
-        # cada tirador ajusta el borde o la esquina que le corresponde; el
-        # rectángulo se normaliza después por si el arrastre lo dio vuelta
-        r = self.rect
-        if indice == 0:
-            r.setTopLeft(pos)
-        elif indice == 1:
-            r.setTop(pos.y())
-        elif indice == 2:
-            r.setTopRight(pos)
-        elif indice == 3:
-            r.setRight(pos.x())
-        elif indice == 4:
-            r.setBottomRight(pos)
-        elif indice == 5:
-            r.setBottom(pos.y())
-        elif indice == 6:
-            r.setBottomLeft(pos)
-        elif indice == 7:
-            r.setLeft(pos.x())
-        self.rect = r.normalized()
+        self.rect = mover_tirador_rect(self.rect, indice, pos)
 
     def paint(self, p):
         p.setPen(self._pen())
@@ -362,21 +351,6 @@ class TextItem(Item):
         r = self._rect()
         return [r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()]
 
-    def set_handle(self, indice, pos):
-        """estirar una esquina agranda o achica la letra.
-
-        el ancla es la esquina opuesta; el alto del rectángulo resultante
-        define el nuevo tamaño en puntos, con un piso para no perder el
-        texto de vista.
-        """
-        r = self._rect()
-        anclas = [r.bottomRight(), r.bottomLeft(), r.topLeft(), r.topRight()]
-        nuevo = QRectF(anclas[indice], pos).normalized()
-        if nuevo.height() < 10:
-            return
-        self.pos = nuevo.topLeft()
-        self.font.setPointSizeF(max(6.0, nuevo.height() * 0.62))
-
     def paint(self, p):
         r = self._rect()
         p.save()
@@ -508,6 +482,27 @@ class PixelateItem(Item):
         p.restore()
 
 
+class ImageItem(ShapeItem):
+    """una imagen pegada encima, movible y estirable como cualquier forma."""
+
+    def __init__(self, rect: QRectF, imagen: QImage):
+        super().__init__(rect, QColor("#000000"), 1)
+        self.image = imagen
+
+    def path(self):
+        # el contorno rectangular es lo que permite pintar la selección de
+        # la imagen y mostrar sus tiradores
+        camino = QPainterPath()
+        camino.addRect(self.rect)
+        return camino
+
+    def contains(self, punto):
+        return self.rect.contains(punto)
+
+    def paint(self, p):
+        p.drawImage(self.rect, self.image)
+
+
 def snap_45(fijo: QPointF, movil: QPointF) -> QPointF:
     """con shift, el punto arrastrado se alinea al ángulo guiado más
     cercano, en saltos de 15 grados.
@@ -561,8 +556,7 @@ def clonar(item: "Item") -> "Item":
     para que el clon no comparta geometría con el original. la imagen y la
     fuente de un pixelado sí se comparten a propósito: son de solo lectura.
     """
-    import copy as _copy
-    nuevo = _copy.copy(item)
+    nuevo = copy.copy(item)
     nuevo.color = QColor(item.color)
     if isinstance(item, ShapeItem):
         nuevo.rect = QRectF(item.rect)
@@ -587,15 +581,11 @@ def cursor_tirador(item: "Item", indice: int):
     """
     if isinstance(item, LineItem):
         return Qt.SizeAllCursor
-    diag_principal = Qt.SizeFDiagCursor   # ↖↘
-    diag_secundaria = Qt.SizeBDiagCursor  # ↗↙
-    horizontal = Qt.SizeHorCursor
-    vertical = Qt.SizeVerCursor
     if isinstance(item, TextItem):
-        return [diag_principal, diag_secundaria, diag_principal, diag_secundaria][indice]
-    # formas: esquinas y medios en el orden de ShapeItem.handles
-    return [diag_principal, vertical, diag_secundaria, horizontal,
-            diag_principal, vertical, diag_secundaria, horizontal][indice % 8]
+        # las cuatro esquinas del texto alternan las dos diagonales
+        return [Qt.SizeFDiagCursor, Qt.SizeBDiagCursor,
+                Qt.SizeFDiagCursor, Qt.SizeBDiagCursor][indice]
+    return CURSORES_RECT[indice % 8]
 
 
 def pintar_circulo_pincel(p: QPainter, centro: QPointF, grosor: float):
@@ -692,27 +682,6 @@ def restore(item: Item, estado):
         item.rect = QRectF(estado[1])
 
 
-class ImageItem(ShapeItem):
-    """una imagen pegada encima, movible y estirable como cualquier forma."""
-
-    def __init__(self, rect: QRectF, imagen: QImage):
-        super().__init__(rect, QColor("#000000"), 1)
-        self.image = imagen
-
-    def path(self):
-        # el contorno rectangular es lo que permite pintar la selección de
-        # la imagen y mostrar sus tiradores
-        camino = QPainterPath()
-        camino.addRect(self.rect)
-        return camino
-
-    def contains(self, punto):
-        return self.rect.contains(punto)
-
-    def paint(self, p):
-        p.drawImage(self.rect, self.image)
-
-
 # catálogo de formas que ofrece el menú del editor: clave, ícono y clase
 SHAPES = {
     "rect": ("shape-rect", RectItem),
@@ -724,3 +693,183 @@ SHAPES = {
     "hexagon": ("shape-hexagon", HexagonItem),
     "star": ("shape-star", StarItem),
 }
+
+
+# ---------------------------------------------------------------------- #
+# geometría de rectángulos con tiradores (formas, recorte y selección)
+
+def tiradores_rect(r: QRectF) -> list[QPointF]:
+    """los ocho puntos de agarre de un rectángulo: las cuatro esquinas y los
+    cuatro puntos medios, en el orden horario que parte de la esquina
+    superior izquierda."""
+    c = r.center()
+    return [r.topLeft(), QPointF(c.x(), r.top()), r.topRight(),
+            QPointF(r.right(), c.y()), r.bottomRight(),
+            QPointF(c.x(), r.bottom()), r.bottomLeft(), QPointF(r.left(), c.y())]
+
+
+def mover_tirador_rect(rect: QRectF, indice: int, pos: QPointF) -> QRectF:
+    """el rectángulo que resulta de arrastrar uno de sus ocho tiradores.
+
+    cada tirador ajusta el borde o la esquina que le corresponde. el
+    resultado se normaliza por si el arrastre lo dio vuelta.
+    """
+    r = QRectF(rect)
+    if indice in (0, 6, 7):
+        r.setLeft(pos.x())
+    if indice in (0, 1, 2):
+        r.setTop(pos.y())
+    if indice in (2, 3, 4):
+        r.setRight(pos.x())
+    if indice in (4, 5, 6):
+        r.setBottom(pos.y())
+    return r.normalized()
+
+
+# ---------------------------------------------------------------------- #
+# qué propiedades admite cada elemento
+
+# tipos que NO aceptan cada propiedad; el resto sí
+_SIN_PROPIEDAD = {
+    "color": (PixelateItem, ImageItem),
+    "grosor": (TextItem, ImageItem, PixelateItem),
+    "opacidad": (PixelateItem,),
+}
+
+
+def admite(item: Item, propiedad: str) -> bool:
+    """dice si un elemento tiene sentido para una propiedad de la barra
+    (color, grosor, opacidad, dash, caps o texto). así la edición en vivo y
+    la edición en conjunto aplican exactamente las mismas reglas."""
+    if propiedad == "dash":
+        return isinstance(item, (ShapeItem, LineItem)) and not isinstance(item, ImageItem)
+    if propiedad == "caps":
+        return isinstance(item, LineItem)
+    if propiedad == "texto":
+        return isinstance(item, TextItem)
+    return not isinstance(item, _SIN_PROPIEDAD[propiedad])
+
+
+def tipo_de(item: Item) -> str:
+    """la herramienta de la barra que corresponde a un elemento, para que al
+    tomarlo se muestren las opciones de su tipo."""
+    if isinstance(item, PixelateItem):
+        return "pixelate"
+    if isinstance(item, TextItem):
+        return "text"
+    if isinstance(item, LineItem):
+        return "arrow" if item.cap_start != "none" or item.cap_end != "none" else "line"
+    if isinstance(item, BrushItem):
+        return "brush"
+    return "shape"
+
+
+# ---------------------------------------------------------------------- #
+# arrastres: crear, estirar y mover, comunes a todos los editores
+
+def arrastrar_creacion(item: Item, origen: QPointF | None, punto: QPointF,
+                       shift: bool = False, alt: bool = False):
+    """sigue al cursor mientras un elemento recién creado se dibuja.
+
+    con shift el trazo sale recto, la línea salta de 15 en 15 grados y la
+    forma sale proporcionada. con alt la forma o la línea crece desde el
+    punto donde se pulsó, como en los editores de diseño.
+    """
+    if isinstance(item, (BrushItem, PixelateItem)):
+        if shift:
+            # recto desde donde empezó, como con una regla
+            item.points = [QPointF(item.points[0]), QPointF(punto)]
+        else:
+            item.add_point(punto)
+    elif isinstance(item, ShapeItem) and origen is not None:
+        if alt:
+            espejo = QPointF(2 * origen.x() - punto.x(), 2 * origen.y() - punto.y())
+            rect = QRectF(espejo, punto).normalized()
+            if shift:
+                lado = max(rect.width(), rect.height())
+                rect = QRectF(origen.x() - lado / 2, origen.y() - lado / 2, lado, lado)
+            item.rect = rect
+        else:
+            item.rect = cuadrar_rect(origen, punto) if shift else QRectF(origen, punto).normalized()
+    elif isinstance(item, LineItem):
+        destino = snap_45(origen, punto) if shift and origen is not None else punto
+        item.p2 = destino
+        if origen is not None:
+            item.p1 = (QPointF(2 * origen.x() - destino.x(), 2 * origen.y() - destino.y())
+                       if alt else QPointF(origen))
+
+
+def iniciar_tirador(item: Item, indice: int) -> dict:
+    """los datos de partida de un arrastre de tirador. las formas guardan su
+    centro y su proporción (para shift y alt) y el texto guarda su estado
+    inicial, porque escala contra un ancla fija y no contra el mouse."""
+    datos = {"modo": "tirador", "indice": indice}
+    if isinstance(item, ShapeItem):
+        r = item.rect
+        datos["centro"] = QPointF(r.center())
+        datos["aspecto"] = r.width() / r.height() if r.height() > 0 else 0
+    elif isinstance(item, TextItem):
+        datos["texto0"] = (QRectF(item._rect()), item.font.pointSizeF())
+    return datos
+
+
+def arrastrar_tirador(item: Item, datos: dict, punto: QPointF,
+                      shift: bool = False, alt: bool = False):
+    """mueve un tirador del elemento. shift mantiene la proporción de las
+    formas y endereza las líneas; alt estira la forma desde su centro."""
+    indice = datos["indice"]
+    if isinstance(item, TextItem) and "texto0" in datos:
+        rect0, tam0 = datos["texto0"]
+        escalar_texto(item, indice, punto, rect0, tam0)
+    elif isinstance(item, LineItem) and shift:
+        fijo = item.p2 if indice == 0 else item.p1
+        item.set_handle(indice, snap_45(fijo, punto))
+    else:
+        item.set_handle(indice, punto)
+    if isinstance(item, ShapeItem):
+        if shift and datos.get("aspecto"):
+            item.rect = ajustar_aspecto(item.rect, datos["aspecto"], indice)
+        if alt and datos.get("centro") is not None:
+            item.rect.moveCenter(datos["centro"])
+
+
+def arrastrar_mover(datos: dict, punto: QPointF, shift: bool = False) -> QPointF:
+    """desplaza todo lo tomado desde el punto de agarre. se vuelve a partir
+    de la geometría inicial en cada movimiento, así shift puede pegar el
+    arrastre a un eje recto en cualquier momento. devuelve el desplazamiento."""
+    delta = punto - datos["inicio"]
+    if shift:
+        delta = restringir_eje(delta)
+    for item, antes in datos["antes"]:
+        restore(item, antes)
+        item.move_by(delta.x(), delta.y())
+    return delta
+
+
+# ---------------------------------------------------------------------- #
+# pintura de la selección
+
+def pintar_tiradores(pintor: QPainter, puntos: list[QPointF], acento: QColor, z: float = 1.0):
+    """cuadraditos blancos de agarre. `z` es el zoom de la vista, para que
+    el trazo y el lado se vean del mismo tamaño en pantalla."""
+    pintor.setPen(QPen(acento, 1.2 / z))
+    pintor.setBrush(QColor("#ffffff"))
+    mitad = LADO_TIRADOR / 2 / z
+    for punto in puntos:
+        pintor.drawRect(QRectF(punto.x() - mitad, punto.y() - mitad, mitad * 2, mitad * 2))
+
+
+def pintar_seleccion(pintor: QPainter, seleccion: list[Item], acento: QColor, z: float = 1.0):
+    """marca lo que está tomado: contorno punteado en cada elemento cuando
+    hay varios, y tiradores blancos cuando hay uno solo (o su contorno si no
+    tiene tiradores, como el pincel)."""
+    tiradores = seleccion[0].handles() if len(seleccion) == 1 else []
+    if len(seleccion) > 1 or (seleccion and not tiradores):
+        punteada = QPen(acento, 1.2 / z)
+        punteada.setStyle(Qt.DashLine)
+        pintor.setPen(punteada)
+        pintor.setBrush(Qt.NoBrush)
+        for item in seleccion:
+            pintor.drawRect(item.bounding())
+    if tiradores:
+        pintar_tiradores(pintor, tiradores, acento, z)

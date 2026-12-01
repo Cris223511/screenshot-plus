@@ -1,7 +1,7 @@
 """atajos de teclado globales de la aplicación.
 
-acá viven los valores por defecto y la traducción al formato que entiende
-pynput. el usuario puede cambiar cualquier atajo desde opciones; lo que
+los valores por defecto y la traducción al formato que entiende
+pynput están definidos en este archivo. el usuario puede cambiar cualquier atajo desde opciones; lo que
 cambie se guarda en settings y pisa al valor por defecto.
 """
 
