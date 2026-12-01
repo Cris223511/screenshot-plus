@@ -16,3 +16,6 @@ pynput>=1.7
 
 # acceso a la api de windows: ventana activa, registro, eventos de scroll
 pywin32>=306
+
+# certificados raíz propios, por si el almacén de windows no tiene el de github
+certifi>=2024.2.2

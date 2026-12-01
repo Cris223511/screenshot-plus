@@ -20,11 +20,11 @@ import subprocess
 import sys
 import tempfile
 import threading
-import urllib.request
 
 from PySide6.QtCore import QObject, Signal
 
 from src import APP_REPO, APP_REPO_API, APP_VERSION
+from src.utils import network
 
 # la api de todas las releases sale de la misma base que la de la última
 _RELEASES_API = APP_REPO_API.replace("/releases/latest", "/releases")
@@ -75,8 +75,7 @@ class UpdateChecker(QObject):
 
     def _worker(self):
         try:
-            peticion = urllib.request.Request(APP_REPO_API, headers={"User-Agent": "screenshot-plus"})
-            with urllib.request.urlopen(peticion, timeout=10) as respuesta:
+            with network.abrir(APP_REPO_API) as respuesta:
                 datos = json.loads(respuesta.read().decode("utf-8"))
             ultima = datos.get("tag_name", "")
             if not ultima:
@@ -107,8 +106,7 @@ class UpdateChecker(QObject):
             actual = os.path.abspath(sys.executable)
             nuevo = actual + ".new"
 
-            peticion = urllib.request.Request(url_exe, headers={"User-Agent": "screenshot-plus"})
-            with urllib.request.urlopen(peticion, timeout=60) as respuesta:
+            with network.abrir(url_exe, timeout=60) as respuesta:
                 total = int(respuesta.headers.get("Content-Length", 0))
                 leido = 0
                 with open(nuevo, "wb") as destino:
@@ -210,8 +208,7 @@ class ReleasesFetcher(QObject):
 
     def _worker(self):
         try:
-            peticion = urllib.request.Request(_RELEASES_API, headers={"User-Agent": "screenshot-plus"})
-            with urllib.request.urlopen(peticion, timeout=10) as respuesta:
+            with network.abrir(_RELEASES_API) as respuesta:
                 datos = json.loads(respuesta.read().decode("utf-8"))
             versiones = []
             for r in datos:
