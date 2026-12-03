@@ -145,6 +145,20 @@ def test_lupa_y_lineas_guia_al_cambiar_el_tamano_de_la_seleccion(pantalla, app):
     o.close()
 
 
+def test_la_cruz_aparece_al_trazar_la_zona_inicial(pantalla, app):
+    o = SelectionOverlay()
+    o.show()
+    app.processEvents()
+    QTest.mouseMove(o, QPoint(100, 100))
+    assert o._guia is None
+    QTest.mousePress(o, Qt.LeftButton, Qt.NoModifier, QPoint(100, 100))
+    QTest.mouseMove(o, QPoint(300, 220))
+    assert o._guia == (300, 220)
+    QTest.mouseRelease(o, Qt.LeftButton, Qt.NoModifier, QPoint(300, 220))
+    assert o._guia is None
+    o.close()
+
+
 def test_lupa_y_guias_se_pintan_sin_errores(pantalla, app):
     o = nuevo_overlay(pantalla, app)
     o._barra._botones["select"].click()

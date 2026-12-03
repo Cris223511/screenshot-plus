@@ -40,7 +40,7 @@ Windows SmartScreen may show the message "Windows protected your PC" the first t
 
 ### Capture
 
-- **Region (Alt + A).** The screen freezes and a rectangle is dragged over the desired area. A magnifier enlarges the pixels under the cursor. When released, the editor opens, and the selection can be moved or resized with its grip and handles. While resizing, a guide line crosses the whole screen through the edge being moved, which helps to measure and crop symmetrically.
+- **Region (Alt + A).** The screen freezes and a rectangle is dragged over the desired area. A magnifier enlarges the pixels under the cursor and, while dragging, a thin cross spans the whole screen through the corner being moved. When released, the editor opens, and the selection can be moved or resized with its grip and handles. While resizing, a guide line crosses the whole screen through the edge being moved, which helps to measure and crop symmetrically.
 - **Full screen (Alt + S) and active window (Alt + W).** They open the same editor with the area already selected.
 - **Scrolling capture (Alt + D).** It joins into a single long image the content that does not fit on the screen, such as a web page or a document, while it is scrolled with the mouse wheel. It shows a live preview, tolerates font smoothing and cursor blinking, and discards repeated portions. The resulting image opens in an editor with zoom, hand and crop tools.
 - **Native resolution.** Every capture is taken at the real resolution of the monitor, also with Windows scaling at 125% or 150%.

@@ -11,7 +11,7 @@ El panel trae a mano el botón de ajustes, el cambio rápido entre tema claro y 
 ## Capturar una región
 
 1. Presiona **Alt + A** o el botón Capturar.
-2. La pantalla se congela con un velo oscuro. Arrastra el mouse sobre la zona que quieres capturar. El tamaño en píxeles se muestra junto a la selección y una lupa amplía los píxeles que hay bajo el cursor.
+2. La pantalla se congela con un velo oscuro. Arrastra el mouse sobre la zona que quieres capturar. El tamaño en píxeles se muestra junto a la selección y una lupa amplía los píxeles que hay bajo el cursor. Mientras arrastras, una cruz fina cruza toda la pantalla por la esquina que estás moviendo.
 3. Al soltar, aparece la barra de herramientas debajo de la selección, con la herramienta de formas activa y el rectángulo listo para dibujar.
 4. Termina con **Ctrl + C** para copiar al portapapeles, **Ctrl + S** para guardar en disco, o **Esc** para cancelar.
 

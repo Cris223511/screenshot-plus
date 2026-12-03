@@ -40,7 +40,7 @@ Windows SmartScreen puede mostrar el aviso «Windows protegió su PC» la primer
 
 ### Captura
 
-- **Región (Alt + A).** La pantalla se congela y se arrastra un rectángulo sobre la zona deseada. Una lupa amplía los píxeles bajo el cursor. Al soltar se abre el editor, y la selección se puede mover o cambiar de tamaño con el agarre de su esquina y sus tiradores. Mientras se cambia el tamaño, una línea guía cruza toda la pantalla por el borde que se mueve, para medir y recortar con simetría.
+- **Región (Alt + A).** La pantalla se congela y se arrastra un rectángulo sobre la zona deseada. Una lupa amplía los píxeles bajo el cursor y, mientras se arrastra, una cruz fina cruza toda la pantalla por la esquina que se mueve. Al soltar se abre el editor, y la selección se puede mover o cambiar de tamaño con el agarre de su esquina y sus tiradores. Mientras se cambia el tamaño, una línea guía cruza toda la pantalla por el borde que se mueve, para medir y recortar con simetría.
 - **Pantalla completa (Alt + S) y ventana activa (Alt + W).** Abren el mismo editor con la zona ya seleccionada.
 - **Captura con desplazamiento (Alt + D).** Une en una sola imagen larga el contenido que no cabe en pantalla, como una página web o un documento, mientras se desplaza con la rueda del ratón. Muestra una vista previa en tiempo real, tolera el suavizado de las letras y el parpadeo del cursor, y descarta las porciones repetidas. La imagen resultante se abre en un editor con zoom, mano y recorte.
 - **Resolución nativa.** Toda captura se toma a la resolución real del monitor, también con el escalado de Windows al 125 % o al 150 %.

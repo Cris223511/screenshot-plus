@@ -230,6 +230,7 @@ class SelectionOverlay(MotorAnotacion, QWidget):
         if self._fase == "seleccionando":
             self._origen = punto
             self._sel = QRectF(punto, punto)
+            self._guia = (punto.x(), punto.y())
             self.update()
             return
 
@@ -291,6 +292,9 @@ class SelectionOverlay(MotorAnotacion, QWidget):
             self._cursor = punto
             if self._origen is not None:
                 self._sel = QRectF(self._origen, punto).normalized()
+                # mientras se traza la zona, la cruz sigue a la esquina que se
+                # arrastra, igual que al cambiar el tamaño de una ya hecha
+                self._guia = (punto.x(), punto.y())
             self.update()
             return
 
@@ -368,6 +372,7 @@ class SelectionOverlay(MotorAnotacion, QWidget):
 
         if self._fase == "seleccionando":
             self._origen = None
+            self._guia = None
             if self._sel.width() >= _MIN_SEL_NUEVA and self._sel.height() >= _MIN_SEL_NUEVA:
                 self._fase = "editando"
                 self._cursor = None
@@ -527,8 +532,9 @@ class SelectionOverlay(MotorAnotacion, QWidget):
         else:
             self._pintar_edicion(pintor)
 
-        # la lupa acompaña tanto a la selección inicial como al cambio de
-        # tamaño; las líneas guía solo al cambiar el tamaño
+        # la lupa y las líneas guía acompañan tanto al trazado inicial de la
+        # zona como al cambio de tamaño de una ya hecha (la lupa además sigue
+        # al cursor antes de empezar a arrastrar)
         if self._guia is not None:
             self._pintar_guias(pintor)
         if self._cursor is not None:
@@ -604,7 +610,9 @@ class SelectionOverlay(MotorAnotacion, QWidget):
         diseño, para medir y recortar de forma simétrica."""
         x, y = self._guia
         pintor.save()
-        for pluma in (QPen(QColor(255, 255, 255, 120), 3),
+        # un halo claro y fino da contraste sobre fondos oscuros sin engrosar
+        # la línea, que va punteada y de un solo píxel
+        for pluma in (QPen(QColor(255, 255, 255, 90), 2),
                       QPen(QColor(theme.accent()), 1, Qt.DashLine)):
             pintor.setPen(pluma)
             if x is not None:

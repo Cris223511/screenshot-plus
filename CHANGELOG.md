@@ -4,6 +4,11 @@ Este documento recoge los cambios importantes de Screenshot Plus, de la versión
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 1.4.1 (2026-12-02)
+
+- **Cruz también al trazar la zona.** Mientras se arrastra el mouse para elegir la zona de la captura, las líneas guía cruzan ahora toda la pantalla por la esquina que se mueve, igual que al cambiar el tamaño de una selección ya hecha. Desaparecen al soltar.
+- **Líneas guía más finas.** El halo claro que acompaña a las líneas pasa de 3 a 2 píxeles y es más transparente, de modo que la cruz se ve más delgada y deja ver mejor lo que hay debajo.
+
 ## 1.4.0 (2026-12-01)
 
 - **Formas como herramienta inicial.** Al terminar de elegir la zona, el editor queda con la herramienta de formas activa y el rectángulo listo para dibujar. Solo se muestran las opciones de color, grosor, trazo y opacidad. La barra con las demás formas ya no se abre sola. Aparece con un segundo clic sobre el botón de formas, o con la tecla S cuando la herramienta ya está activa. Al volver a las formas desde otra herramienta se conserva la última forma elegida.
